@@ -1,0 +1,13 @@
+version: v2
+modules:
+  - path: .
+    name: buf.build/aziemp66/saldo-events
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    - PACKAGE_DIRECTORY_MATCH    # layout is v1/<domain>/ by design (see Initializer)
+breaking:
+  use:
+    - FILE

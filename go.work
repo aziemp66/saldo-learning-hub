@@ -1,0 +1,10 @@
+go 1.26.4
+
+use (
+	./api
+	./pkg
+	./services/accounting
+	./services/exchange
+	./services/gateway
+	./services/identity
+)

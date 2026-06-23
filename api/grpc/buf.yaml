@@ -1,0 +1,16 @@
+version: v2
+modules:
+  - path: .
+    name: buf.build/aziemp66/saldo-grpc
+lint:
+  use:
+    - STANDARD
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    - PACKAGE_DIRECTORY_MATCH    # layout is v1/<domain>/ by design (see Initializer)
+    - RPC_REQUEST_RESPONSE_UNIQUE # messages (Account, JournalEntry) reused across RPCs by design
+    - RPC_RESPONSE_STANDARD_NAME  # RPCs return domain messages directly
+    - SERVICE_SUFFIX              # services named Identity/Accounting/Exchange
+breaking:
+  use:
+    - FILE

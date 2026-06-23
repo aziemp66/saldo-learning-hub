@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package saldo.identity.v1;
+
+// Identity owns users and the auth context. It exposes internal v7 ids on the
+// wire to peer services (e.g. accounting verification); the gateway is
+// responsible for never leaking them to clients.
+service Identity {
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc GetUserByPublicID(GetUserByPublicIDRequest) returns (User);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+  rpc DeleteUser(DeleteUserRequest) returns (DeleteUserResponse);
+}
+
+message User {
+  string id = 1;         // internal v7
+  string public_id = 2;  // external v4 (the only id exposed to clients)
+  string email = 3;
+  string full_name = 4;
+  string created_at = 5; // RFC3339
+  string updated_at = 6; // RFC3339
+}
+
+message CreateUserRequest {
+  string email = 1;
+  string full_name = 2;
+}
+
+message GetUserRequest { string id = 1; } // internal v7
+
+message GetUserByPublicIDRequest { string public_id = 1; } // external v4
+
+message ListUsersRequest {
+  int32 page = 1;
+  int32 size = 2;
+}
+
+message ListUsersResponse { repeated User users = 1; }
+
+message UpdateUserRequest {
+  string id = 1; // internal v7
+  string full_name = 2;
+}
+
+message DeleteUserRequest { string id = 1; } // internal v7
+
+message DeleteUserResponse {}

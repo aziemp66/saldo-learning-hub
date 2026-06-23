@@ -1,0 +1,118 @@
+syntax = "proto3";
+
+package saldo.accounting.v1;
+
+// Accounting merges the Account and Ledger contexts so double-entry commits
+// atomically in one DB. It exposes wallet lifecycle, the double-entry journal,
+// derived balances, and PostConversion (the atomic two-entry write the Exchange
+// service delegates to it).
+service Accounting {
+  rpc CreateAccount(CreateAccountRequest) returns (Account);
+  rpc GetAccount(GetAccountRequest) returns (Account);
+  rpc GetAccountByPublicID(GetAccountByPublicIDRequest) returns (Account);
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  rpc ListAccountsByUser(ListAccountsByUserRequest) returns (ListAccountsResponse);
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+  rpc GetBalance(GetBalanceRequest) returns (BalanceResponse);
+  rpc PostEntry(PostEntryRequest) returns (JournalEntry);
+  rpc GetEntry(GetEntryRequest) returns (JournalEntry);
+  rpc GetEntryByPublicID(GetEntryByPublicIDRequest) returns (JournalEntry);
+  rpc ListAccountPostings(ListAccountPostingsRequest) returns (ListPostingsResponse);
+  rpc PostConversion(PostConversionRequest) returns (PostConversionResponse);
+}
+
+message Account {
+  string id = 1;        // internal v7
+  string public_id = 2; // external v4
+  string user_id = 3;   // identity user internal v7 (gRPC-verified, not a FK)
+  string currency = 4;
+  int64 balance = 5;    // minor units; derived from postings
+  string status = 6;    // active | frozen | closed
+  string created_at = 7;
+}
+
+message Posting {
+  string id = 1;
+  string entry_id = 2;
+  string account_id = 3;
+  int64 amount = 4; // debit negative, credit positive
+  string currency = 5;
+  string created_at = 6;
+}
+
+message PostingInput {
+  string account_id = 1;
+  int64 amount = 2;
+  string currency = 3;
+}
+
+message JournalEntry {
+  string id = 1;        // internal v7
+  string public_id = 2; // external v4
+  string reference = 3;
+  repeated Posting postings = 4;
+  string created_at = 5;
+}
+
+message CreateAccountRequest {
+  string user_public_id = 1; // verified against identity over gRPC
+  string currency = 2;
+}
+
+message GetAccountRequest { string id = 1; }                    // internal v7
+message GetAccountByPublicIDRequest { string public_id = 1; }   // external v4
+
+message ListAccountsRequest {
+  int32 page = 1;
+  int32 size = 2;
+}
+
+message ListAccountsByUserRequest {
+  string user_public_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+message ListAccountsResponse { repeated Account accounts = 1; }
+
+message DeleteAccountRequest { string public_id = 1; }
+message DeleteAccountResponse {}
+
+message GetBalanceRequest { string public_id = 1; }
+message BalanceResponse { int64 balance = 1; }
+
+message PostEntryRequest {
+  string reference = 1;
+  string idempotency_key = 2;
+  repeated PostingInput postings = 3;
+}
+
+message GetEntryRequest { string id = 1; }
+message GetEntryByPublicIDRequest { string public_id = 1; }
+
+message ListAccountPostingsRequest {
+  string account_public_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+message ListPostingsResponse { repeated Posting postings = 1; }
+
+// PostConversion writes the two balanced single-currency entries for a currency
+// exchange atomically. The caller (Exchange) supplies the already-priced minor
+// amounts; accounting resolves the per-currency FX-suspense and fee-income
+// system wallets it owns. Fee policy stays private to Exchange.
+message PostConversionRequest {
+  string reference = 1;
+  string idempotency_key = 2;
+  string from_account_id = 3; // user's source wallet, internal v7
+  string to_account_id = 4;   // user's destination wallet, internal v7
+  int64 gross_in = 5;         // minor units of source currency, debited
+  int64 net_out = 6;          // minor units of dest currency, credited to user
+  int64 fee_out = 7;          // minor units of dest currency, credited to fee-income
+}
+
+message PostConversionResponse {
+  string out_entry_id = 1; // public id of the source-currency entry
+  string in_entry_id = 2;  // public id of the destination-currency entry
+}

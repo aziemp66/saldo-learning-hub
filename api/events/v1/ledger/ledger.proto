@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package saldo.events.v1;
+
+// Placeholder domain event. Kafka/RabbitMQ eventing is introduced in later
+// phases; this keeps the events contract module + buf toolchain in place from
+// the first commit so schema-registry CI can be wired up additively.
+message TransactionPosted {
+  string entry_public_id = 1;
+  string reference = 2;
+  string currency = 3;
+  string occurred_at = 4; // RFC3339
+}

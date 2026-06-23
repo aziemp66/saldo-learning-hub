@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package saldo.exchange.v1;
+
+// Exchange converts value between a user's own wallets in different currencies.
+// It owns the FX rate store and the (private) fee policy; the atomic ledger
+// write is delegated to accounting.PostConversion.
+service Exchange {
+  rpc Quote(QuoteRequest) returns (QuoteResponse);
+  rpc Convert(ConvertRequest) returns (QuoteResponse);
+}
+
+message QuoteRequest {
+  string from = 1;  // currency code
+  string to = 2;    // currency code
+  int64 amount = 3; // minor units of `from`
+}
+
+message QuoteResponse {
+  string from = 1;
+  string to = 2;
+  int64 gross_in = 3; // minor units of from, debited
+  int64 net_out = 4;  // minor units of to, credited to the user
+  int64 fee_out = 5;  // minor units of to, credited to fee-income
+  double rate = 6;
+}
+
+message ConvertRequest {
+  string user_id = 1;            // identity user internal v7 (resolved at the gateway)
+  string from_account_public_id = 2;
+  string to_account_public_id = 3;
+  int64 amount = 4;              // minor units of the source wallet's currency
+  string idempotency_key = 5;
+}
