@@ -31,10 +31,10 @@ func TestExchangeUsecase_Quote(t *testing.T) {
 		q, err := uc.Quote(ctx, "USD", "IDR", 1000)
 		require.NoError(t, err)
 		// grossOut = 1000 * 15500 * 10^(0-2) = 155000 IDR
-		// fee = ceil(155000 * 50/10000) = 775; net = 154225
+		// fee = ceil(155000 * 150/10000) = 2325; net = 152675
 		assert.Equal(t, int64(1000), q.GrossIn)
-		assert.Equal(t, int64(775), q.FeeOut)
-		assert.Equal(t, int64(154225), q.NetOut)
+		assert.Equal(t, int64(2325), q.FeeOut)
+		assert.Equal(t, int64(152675), q.NetOut)
 		assert.InDelta(t, 15500.0, q.Rate, 0.0001)
 	})
 
@@ -48,9 +48,9 @@ func TestExchangeUsecase_Quote(t *testing.T) {
 		uc := usecase.NewExchangeUsecase(rates, poster)
 		q, err := uc.Quote(ctx, "USD", "EUR", 10000) // 100.00 USD
 		require.NoError(t, err)
-		// grossOut = 10000 * 0.9 = 9000; fee = ceil(45) = 45; net = 8955
-		assert.Equal(t, int64(45), q.FeeOut)
-		assert.Equal(t, int64(8955), q.NetOut)
+		// grossOut = 10000 * 0.9 = 9000; fee = ceil(135) = 135; net = 8865
+		assert.Equal(t, int64(135), q.FeeOut)
+		assert.Equal(t, int64(8865), q.NetOut)
 	})
 
 	t.Run("fee rounds up (ceil) on a fractional sub-unit", func(t *testing.T) {
@@ -63,9 +63,9 @@ func TestExchangeUsecase_Quote(t *testing.T) {
 		uc := usecase.NewExchangeUsecase(rates, poster)
 		q, err := uc.Quote(ctx, "USD", "EUR", 333)
 		require.NoError(t, err)
-		// grossOut = 333; fee = ceil(333*50/10000) = ceil(1.665) = 2; net = 331
-		assert.Equal(t, int64(2), q.FeeOut)
-		assert.Equal(t, int64(331), q.NetOut)
+		// grossOut = 333; fee = ceil(333*150/10000) = ceil(4.995) = 5; net = 328
+		assert.Equal(t, int64(5), q.FeeOut)
+		assert.Equal(t, int64(328), q.NetOut)
 	})
 
 	t.Run("same currency rejected", func(t *testing.T) {
@@ -195,8 +195,8 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 				assert.Equal(t, fromInternal, in.FromAccountID)
 				assert.Equal(t, toInternal, in.ToAccountID)
 				assert.Equal(t, int64(1000), in.GrossIn)
-				assert.Equal(t, int64(154225), in.NetOut)
-				assert.Equal(t, int64(775), in.FeeOut)
+				assert.Equal(t, int64(152675), in.NetOut)
+				assert.Equal(t, int64(2325), in.FeeOut)
 				assert.Equal(t, "idem-1", in.IdempotencyKey)
 				return domain.PostConversionResult{OutEntryPublicID: "out", InEntryPublicID: "in"}, nil
 			})
@@ -204,7 +204,7 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		uc := usecase.NewExchangeUsecase(rates, poster)
 		q, err := uc.Convert(ctx, req)
 		require.NoError(t, err)
-		assert.Equal(t, int64(154225), q.NetOut)
+		assert.Equal(t, int64(152675), q.NetOut)
 	})
 
 	t.Run("wallet not owned by user rejected", func(t *testing.T) {

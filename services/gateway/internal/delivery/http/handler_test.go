@@ -325,7 +325,7 @@ func TestConvert(t *testing.T) {
 		assert.Equal(t, http.StatusCreated, rec.Code)
 	})
 
-	t.Run("not owner maps gRPC PermissionDenied to 500-class", func(t *testing.T) {
+	t.Run("not owner maps gRPC PermissionDenied to 403", func(t *testing.T) {
 		router, identity, _, exchange := setup(t)
 		identity.EXPECT().GetUserByPublicID(gomock.Any(), gomock.Any()).Return(&identityv1.User{
 			Id: uuid.NewString(), PublicId: uuid.NewString(),
@@ -339,7 +339,6 @@ func TestConvert(t *testing.T) {
 			"to_account_id":   uuid.NewString(),
 			"amount":          1000,
 		}, nil)
-		// PermissionDenied isn't a mapped domain sentinel; it falls through to 500.
-		assert.Equal(t, http.StatusInternalServerError, rec.Code)
+		assert.Equal(t, http.StatusForbidden, rec.Code)
 	})
 }

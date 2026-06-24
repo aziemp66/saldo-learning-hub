@@ -15,7 +15,7 @@ import (
 
 // feeBps is the PRIVATE conversion fee in basis points (1 bps = 0.01%). It never
 // crosses the service boundary: callers see only the priced net/fee amounts.
-const feeBps = 50 // 0.50%
+const feeBps = 150 // 1.5%
 
 type exchangeUsecase struct {
 	rates domain.RateRepository

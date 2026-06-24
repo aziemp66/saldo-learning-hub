@@ -20,4 +20,7 @@ var (
 	ErrAccountNotActive = errors.New("account is not active")
 	// ErrConflict means an idempotency key was reused with a different body.
 	ErrConflict = errors.New("conflict")
+	// ErrForbidden means the caller is authenticated but not allowed to act on
+	// the resource (e.g. a wallet they do not own).
+	ErrForbidden = errors.New("forbidden")
 )

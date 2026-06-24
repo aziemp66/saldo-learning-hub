@@ -21,6 +21,8 @@ func HTTPStatus(err error) (httpStatus int, code, message string) {
 		return http.StatusOK, "ok", ""
 	case errors.Is(err, domainerr.ErrNotFound):
 		return http.StatusNotFound, "not_found", err.Error()
+	case errors.Is(err, domainerr.ErrForbidden):
+		return http.StatusForbidden, "forbidden", err.Error()
 	case errors.Is(err, domainerr.ErrConflict):
 		return http.StatusConflict, "conflict", err.Error()
 	case errors.Is(err, domainerr.ErrInsufficientFunds),
@@ -49,6 +51,8 @@ func GRPCStatus(err error) error {
 	switch {
 	case errors.Is(err, domainerr.ErrNotFound):
 		return status.Error(codes.NotFound, err.Error())
+	case errors.Is(err, domainerr.ErrForbidden):
+		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, domainerr.ErrConflict):
 		return status.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, domainerr.ErrInsufficientFunds),
@@ -81,6 +85,8 @@ func FromGRPC(err error) error {
 	switch st.Code() {
 	case codes.NotFound:
 		return domainerr.ErrNotFound
+	case codes.PermissionDenied:
+		return domainerr.ErrForbidden
 	case codes.AlreadyExists:
 		return domainerr.ErrConflict
 	case codes.FailedPrecondition:
