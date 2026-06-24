@@ -30,5 +30,8 @@ func NewSystemWallets() domain.SystemWallets {
 	}
 }
 
-func (s *systemWallets) Suspense(c string) (uuid.UUID, bool)  { id, ok := s.suspense[c]; return id, ok }
-func (s *systemWallets) FeeIncome(c string) (uuid.UUID, bool) { id, ok := s.feeIncome[c]; return id, ok }
+func (s *systemWallets) Suspense(c string) (uuid.UUID, bool) { id, ok := s.suspense[c]; return id, ok }
+func (s *systemWallets) FeeIncome(c string) (uuid.UUID, bool) {
+	id, ok := s.feeIncome[c]
+	return id, ok
+}

@@ -2,6 +2,7 @@ package grpc_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/google/uuid"
@@ -183,6 +184,188 @@ func TestServer_PostEntry(t *testing.T) {
 		require.Error(t, err)
 		assert.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
+}
+
+func TestServer_GetAccount(t *testing.T) {
+	ctx := context.Background()
+	id := uuid.New()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().Get(ctx, id).Return(domain.Account{ID: id, Currency: "USD", Status: "active"}, nil)
+		resp, err := srv.GetAccount(ctx, &accountingv1.GetAccountRequest{Id: id.String()})
+		require.NoError(t, err)
+		assert.Equal(t, "USD", resp.Currency)
+	})
+
+	t.Run("invalid id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.GetAccount(ctx, &accountingv1.GetAccountRequest{Id: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("not found → NotFound", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().Get(ctx, id).Return(domain.Account{}, domainerr.ErrNotFound)
+		_, err := srv.GetAccount(ctx, &accountingv1.GetAccountRequest{Id: id.String()})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+}
+
+func TestServer_ListAccounts(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().List(ctx, int32(1), int32(20)).Return([]domain.Account{
+			{ID: uuid.New(), Currency: "USD"}, {ID: uuid.New(), Currency: "EUR"},
+		}, nil)
+		resp, err := srv.ListAccounts(ctx, &accountingv1.ListAccountsRequest{Page: 1, Size: 20})
+		require.NoError(t, err)
+		assert.Len(t, resp.Accounts, 2)
+	})
+
+	t.Run("usecase error → Internal", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().List(ctx, int32(1), int32(20)).Return(nil, errors.New("boom"))
+		_, err := srv.ListAccounts(ctx, &accountingv1.ListAccountsRequest{Page: 1, Size: 20})
+		assert.Equal(t, codes.Internal, status.Code(err))
+	})
+}
+
+func TestServer_ListAccountsByUser(t *testing.T) {
+	ctx := context.Background()
+	userPID := uuid.New()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().ListByUserPublicID(ctx, userPID, int32(1), int32(20)).Return([]domain.Account{
+			{ID: uuid.New(), Currency: "IDR"},
+		}, nil)
+		resp, err := srv.ListAccountsByUser(ctx, &accountingv1.ListAccountsByUserRequest{
+			UserPublicId: userPID.String(), Page: 1, Size: 20,
+		})
+		require.NoError(t, err)
+		assert.Len(t, resp.Accounts, 1)
+	})
+
+	t.Run("invalid user_public_id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.ListAccountsByUser(ctx, &accountingv1.ListAccountsByUserRequest{UserPublicId: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+}
+
+func TestServer_DeleteAccount(t *testing.T) {
+	ctx := context.Background()
+	pid := uuid.New()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().DeleteByPublicID(ctx, pid).Return(nil)
+		_, err := srv.DeleteAccount(ctx, &accountingv1.DeleteAccountRequest{PublicId: pid.String()})
+		require.NoError(t, err)
+	})
+
+	t.Run("invalid public_id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.DeleteAccount(ctx, &accountingv1.DeleteAccountRequest{PublicId: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("not found → NotFound", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().DeleteByPublicID(ctx, pid).Return(domainerr.ErrNotFound)
+		_, err := srv.DeleteAccount(ctx, &accountingv1.DeleteAccountRequest{PublicId: pid.String()})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+}
+
+func TestServer_GetEntry(t *testing.T) {
+	ctx := context.Background()
+	id := uuid.New()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, _, ledger := newServer(t)
+		ledger.EXPECT().GetEntry(ctx, id).Return(domain.JournalEntry{ID: id, PublicID: uuid.New(), Reference: "r"}, nil)
+		resp, err := srv.GetEntry(ctx, &accountingv1.GetEntryRequest{Id: id.String()})
+		require.NoError(t, err)
+		assert.Equal(t, "r", resp.Reference)
+	})
+
+	t.Run("invalid id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.GetEntry(ctx, &accountingv1.GetEntryRequest{Id: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("not found → NotFound", func(t *testing.T) {
+		srv, _, ledger := newServer(t)
+		ledger.EXPECT().GetEntry(ctx, id).Return(domain.JournalEntry{}, domainerr.ErrNotFound)
+		_, err := srv.GetEntry(ctx, &accountingv1.GetEntryRequest{Id: id.String()})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+}
+
+func TestServer_GetEntryByPublicID(t *testing.T) {
+	ctx := context.Background()
+	pid := uuid.New()
+
+	t.Run("ok", func(t *testing.T) {
+		srv, _, ledger := newServer(t)
+		ledger.EXPECT().GetEntryByPublicID(ctx, pid).Return(domain.JournalEntry{ID: uuid.New(), PublicID: pid, Reference: "r"}, nil)
+		resp, err := srv.GetEntryByPublicID(ctx, &accountingv1.GetEntryByPublicIDRequest{PublicId: pid.String()})
+		require.NoError(t, err)
+		assert.Equal(t, "r", resp.Reference)
+	})
+
+	t.Run("invalid public_id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.GetEntryByPublicID(ctx, &accountingv1.GetEntryByPublicIDRequest{PublicId: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+}
+
+func TestServer_ListAccountPostings(t *testing.T) {
+	ctx := context.Background()
+	accPID := uuid.New()
+	accIntID := uuid.New()
+
+	t.Run("ok resolves public id then lists", func(t *testing.T) {
+		srv, accounts, ledger := newServer(t)
+		accounts.EXPECT().GetByPublicID(ctx, accPID).Return(domain.Account{ID: accIntID, PublicID: accPID}, nil)
+		ledger.EXPECT().Statement(ctx, accIntID, int32(1), int32(20)).Return([]domain.Posting{
+			{ID: uuid.New(), AccountID: accIntID, Amount: 100, Currency: "USD"},
+		}, nil)
+		resp, err := srv.ListAccountPostings(ctx, &accountingv1.ListAccountPostingsRequest{
+			AccountPublicId: accPID.String(), Page: 1, Size: 20,
+		})
+		require.NoError(t, err)
+		assert.Len(t, resp.Postings, 1)
+	})
+
+	t.Run("invalid account_public_id → InvalidArgument", func(t *testing.T) {
+		srv, _, _ := newServer(t)
+		_, err := srv.ListAccountPostings(ctx, &accountingv1.ListAccountPostingsRequest{AccountPublicId: "bad"})
+		assert.Equal(t, codes.InvalidArgument, status.Code(err))
+	})
+
+	t.Run("account not found → NotFound", func(t *testing.T) {
+		srv, accounts, _ := newServer(t)
+		accounts.EXPECT().GetByPublicID(ctx, accPID).Return(domain.Account{}, domainerr.ErrNotFound)
+		_, err := srv.ListAccountPostings(ctx, &accountingv1.ListAccountPostingsRequest{AccountPublicId: accPID.String()})
+		assert.Equal(t, codes.NotFound, status.Code(err))
+	})
+}
+
+func TestServer_PostEntry_InvalidAccountID(t *testing.T) {
+	ctx := context.Background()
+	srv, _, _ := newServer(t)
+	_, err := srv.PostEntry(ctx, &accountingv1.PostEntryRequest{
+		Reference: "r",
+		Postings:  []*accountingv1.PostingInput{{AccountId: "bad", Amount: 1}},
+	})
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestServer_PostConversion(t *testing.T) {

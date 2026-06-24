@@ -12,8 +12,8 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
-	identityv1 "github.com/aziemp66/saldo-learning-hub/api/grpc/gen/v1/identity"
 	accountingv1 "github.com/aziemp66/saldo-learning-hub/api/grpc/gen/v1/accounting"
+	identityv1 "github.com/aziemp66/saldo-learning-hub/api/grpc/gen/v1/identity"
 	"github.com/aziemp66/saldo-learning-hub/pkg/grpckit"
 	"github.com/aziemp66/saldo-learning-hub/pkg/logger"
 	"github.com/aziemp66/saldo-learning-hub/pkg/serve"

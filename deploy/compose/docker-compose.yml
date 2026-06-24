@@ -1,0 +1,135 @@
+# Saldo Initializer stack: 3 isolated Postgres databases (one per bounded
+# context), 3 one-shot migration jobs, and the 4 services. The gateway is the
+# only public entrypoint (:8080); services talk gRPC on an internal network.
+#
+# Bring up with `make up` (from the repo root) or:
+#   docker compose -f deploy/compose/docker-compose.yml up --build
+name: saldo
+
+x-postgres-healthcheck: &pg-health
+  test: ["CMD-SHELL", "pg_isready -U saldo"]
+  interval: 5s
+  timeout: 3s
+  retries: 10
+
+services:
+  # --- databases (one physical DB per service) ---
+  identity-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: saldo
+      POSTGRES_PASSWORD: saldo
+      POSTGRES_DB: identity_db
+    ports: ["5432:5432"]
+    healthcheck: *pg-health
+    volumes: ["identity-data:/var/lib/postgresql/data"]
+
+  accounting-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: saldo
+      POSTGRES_PASSWORD: saldo
+      POSTGRES_DB: accounting_db
+    ports: ["5433:5432"]
+    healthcheck: *pg-health
+    volumes: ["accounting-data:/var/lib/postgresql/data"]
+
+  exchange-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: saldo
+      POSTGRES_PASSWORD: saldo
+      POSTGRES_DB: exchange_db
+    ports: ["5434:5432"]
+    healthcheck: *pg-health
+    volumes: ["exchange-data:/var/lib/postgresql/data"]
+
+  # --- one-shot migrations (run, then exit 0) ---
+  identity-migrate:
+    image: migrate/migrate:v4.18.1
+    depends_on:
+      identity-db: { condition: service_healthy }
+    volumes: ["../../services/identity/db/migrations:/migrations:ro"]
+    command:
+      ["-path", "/migrations", "-database",
+       "postgres://saldo:saldo@identity-db:5432/identity_db?sslmode=disable", "up"]
+
+  accounting-migrate:
+    image: migrate/migrate:v4.18.1
+    depends_on:
+      accounting-db: { condition: service_healthy }
+    volumes: ["../../services/accounting/db/migrations:/migrations:ro"]
+    command:
+      ["-path", "/migrations", "-database",
+       "postgres://saldo:saldo@accounting-db:5432/accounting_db?sslmode=disable", "up"]
+
+  exchange-migrate:
+    image: migrate/migrate:v4.18.1
+    depends_on:
+      exchange-db: { condition: service_healthy }
+    volumes: ["../../services/exchange/db/migrations:/migrations:ro"]
+    command:
+      ["-path", "/migrations", "-database",
+       "postgres://saldo:saldo@exchange-db:5432/exchange_db?sslmode=disable", "up"]
+
+  # --- services ---
+  identity:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args: { SERVICE: identity }
+    environment:
+      APP_GRPC_ADDR: ":9001"
+      DATABASE_URL: "postgres://saldo:saldo@identity-db:5432/identity_db?sslmode=disable"
+    depends_on:
+      identity-migrate: { condition: service_completed_successfully }
+    expose: ["9001"]
+
+  accounting:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args: { SERVICE: accounting }
+    environment:
+      APP_GRPC_ADDR: ":9002"
+      DATABASE_URL: "postgres://saldo:saldo@accounting-db:5432/accounting_db?sslmode=disable"
+      UPSTREAMS_IDENTITY_ADDR: "identity:9001"
+    depends_on:
+      accounting-migrate: { condition: service_completed_successfully }
+      identity: { condition: service_started }
+    expose: ["9002"]
+
+  exchange:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args: { SERVICE: exchange }
+    environment:
+      APP_GRPC_ADDR: ":9003"
+      DATABASE_URL: "postgres://saldo:saldo@exchange-db:5432/exchange_db?sslmode=disable"
+      UPSTREAMS_ACCOUNTING_ADDR: "accounting:9002"
+    depends_on:
+      exchange-migrate: { condition: service_completed_successfully }
+      accounting: { condition: service_started }
+    expose: ["9003"]
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Dockerfile
+      args: { SERVICE: gateway }
+    environment:
+      APP_HTTP_ADDR: ":8080"
+      UPSTREAMS_IDENTITY_ADDR: "identity:9001"
+      UPSTREAMS_ACCOUNTING_ADDR: "accounting:9002"
+      UPSTREAMS_EXCHANGE_ADDR: "exchange:9003"
+    depends_on:
+      identity: { condition: service_started }
+      accounting: { condition: service_started }
+      exchange: { condition: service_started }
+    ports: ["8080:8080"]
+
+volumes:
+  identity-data:
+  accounting-data:
+  exchange-data:

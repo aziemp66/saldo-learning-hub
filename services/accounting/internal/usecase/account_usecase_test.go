@@ -160,6 +160,101 @@ func TestAccountUsecase_DeleteByPublicID(t *testing.T) {
 	})
 }
 
+func TestAccountUsecase_GetByPublicIDAndList(t *testing.T) {
+	ctx := context.Background()
+	pubID := uuid.New()
+	intID := uuid.New()
+
+	t.Run("GetByPublicID derives balance", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := mocks.NewMockAccountRepository(ctrl)
+		verifier := mocks.NewMockUserVerifier(ctrl)
+
+		repo.EXPECT().GetByPublicID(ctx, pubID).Return(domain.Account{ID: intID, PublicID: pubID, Currency: "USD"}, nil)
+		repo.EXPECT().Balance(ctx, intID).Return(int64(700), nil)
+
+		uc := usecase.NewAccountUsecase(repo, verifier)
+		acc, err := uc.GetByPublicID(ctx, pubID)
+		require.NoError(t, err)
+		assert.Equal(t, int64(700), acc.Balance)
+	})
+
+	t.Run("List clamps pagination", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := mocks.NewMockAccountRepository(ctrl)
+		verifier := mocks.NewMockUserVerifier(ctrl)
+
+		// page 0/size 0 -> clamps to limit 20, offset 0
+		repo.EXPECT().List(ctx, int32(20), int32(0)).Return([]domain.Account{{ID: intID}}, nil)
+
+		uc := usecase.NewAccountUsecase(repo, verifier)
+		accs, err := uc.List(ctx, 0, 0)
+		require.NoError(t, err)
+		assert.Len(t, accs, 1)
+	})
+
+	t.Run("List with explicit page/size computes offset", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		repo := mocks.NewMockAccountRepository(ctrl)
+		verifier := mocks.NewMockUserVerifier(ctrl)
+
+		// page 3, size 10 -> limit 10, offset 20
+		repo.EXPECT().List(ctx, int32(10), int32(20)).Return([]domain.Account{}, nil)
+
+		uc := usecase.NewAccountUsecase(repo, verifier)
+		_, err := uc.List(ctx, 3, 10)
+		require.NoError(t, err)
+	})
+}
+
+func TestLedgerUsecase_ReadThrough(t *testing.T) {
+	ctx := context.Background()
+	id := uuid.New()
+	pid := uuid.New()
+	accID := uuid.New()
+
+	t.Run("GetEntry passes through", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		ledgerRepo := mocks.NewMockLedgerRepository(ctrl)
+		accountRepo := mocks.NewMockAccountRepository(ctrl)
+		sys := mocks.NewMockSystemWallets(ctrl)
+
+		ledgerRepo.EXPECT().GetEntry(ctx, id).Return(domain.JournalEntry{ID: id}, nil)
+		uc := usecase.NewLedgerUsecase(ledgerRepo, accountRepo, sys)
+		e, err := uc.GetEntry(ctx, id)
+		require.NoError(t, err)
+		assert.Equal(t, id, e.ID)
+	})
+
+	t.Run("GetEntryByPublicID passes through", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		ledgerRepo := mocks.NewMockLedgerRepository(ctrl)
+		accountRepo := mocks.NewMockAccountRepository(ctrl)
+		sys := mocks.NewMockSystemWallets(ctrl)
+
+		ledgerRepo.EXPECT().GetEntryByPublicID(ctx, pid).Return(domain.JournalEntry{PublicID: pid}, nil)
+		uc := usecase.NewLedgerUsecase(ledgerRepo, accountRepo, sys)
+		e, err := uc.GetEntryByPublicID(ctx, pid)
+		require.NoError(t, err)
+		assert.Equal(t, pid, e.PublicID)
+	})
+
+	t.Run("Statement paginates and lists", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		ledgerRepo := mocks.NewMockLedgerRepository(ctrl)
+		accountRepo := mocks.NewMockAccountRepository(ctrl)
+		sys := mocks.NewMockSystemWallets(ctrl)
+
+		ledgerRepo.EXPECT().ListAccountPostings(ctx, accID, int32(20), int32(0)).Return([]domain.Posting{
+			{ID: uuid.New(), AccountID: accID, Amount: 100},
+		}, nil)
+		uc := usecase.NewLedgerUsecase(ledgerRepo, accountRepo, sys)
+		ps, err := uc.Statement(ctx, accID, 1, 20)
+		require.NoError(t, err)
+		assert.Len(t, ps, 1)
+	})
+}
+
 func TestAccountUsecase_BalanceByPublicID(t *testing.T) {
 	ctx := context.Background()
 	pubID := uuid.New()

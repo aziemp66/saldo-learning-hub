@@ -52,4 +52,70 @@ func TestUserRepo(t *testing.T) {
 		_, err := repo.Create(context.Background(), id, pid, "a@x.com", "Azie")
 		require.NoError(t, err)
 	})
+
+	t.Run("List maps rows", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		q.EXPECT().ListUsers(gomock.Any(), sqlcgen.ListUsersParams{Limit: 10, Offset: 0}).
+			Return([]sqlcgen.User{{ID: uuid.New(), Email: "a@x.com"}, {ID: uuid.New(), Email: "b@x.com"}}, nil)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		users, err := repo.List(context.Background(), 10, 0)
+		require.NoError(t, err)
+		assert.Len(t, users, 2)
+	})
+
+	t.Run("UpdateName maps row", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		q.EXPECT().UpdateUser(gomock.Any(), sqlcgen.UpdateUserParams{ID: id, FullName: "New"}).
+			Return(sqlcgen.User{ID: id, FullName: "New"}, nil)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		u, err := repo.UpdateName(context.Background(), id, "New")
+		require.NoError(t, err)
+		assert.Equal(t, "New", u.FullName)
+	})
+
+	t.Run("UpdateName no rows → ErrNotFound", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		q.EXPECT().UpdateUser(gomock.Any(), gomock.Any()).Return(sqlcgen.User{}, pgx.ErrNoRows)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		_, err := repo.UpdateName(context.Background(), id, "New")
+		assert.ErrorIs(t, err, domainerr.ErrNotFound)
+	})
+
+	t.Run("GetByID maps row", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		q.EXPECT().GetUser(gomock.Any(), id).Return(sqlcgen.User{ID: id, Email: "a@x.com"}, nil)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		u, err := repo.GetByID(context.Background(), id)
+		require.NoError(t, err)
+		assert.Equal(t, "a@x.com", u.Email)
+	})
+
+	t.Run("GetByPublicID maps row", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		pid := uuid.New()
+		q.EXPECT().GetUserByPublicID(gomock.Any(), pid).Return(sqlcgen.User{PublicID: pid, Email: "a@x.com"}, nil)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		u, err := repo.GetByPublicID(context.Background(), pid)
+		require.NoError(t, err)
+		assert.Equal(t, "a@x.com", u.Email)
+	})
+
+	t.Run("Delete forwards to querier", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		q.EXPECT().DeleteUser(gomock.Any(), id).Return(nil)
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		require.NoError(t, repo.Delete(context.Background(), id))
+	})
 }

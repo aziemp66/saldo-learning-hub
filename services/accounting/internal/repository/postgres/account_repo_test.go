@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -125,6 +126,44 @@ func TestAccountRepo_Delete(t *testing.T) {
 	repo := postgres.NewAccountRepositoryWithQuerier(q)
 	err := repo.Delete(ctx, id)
 	require.NoError(t, err)
+}
+
+func TestAccountRepo_ListByUser(t *testing.T) {
+	ctx := context.Background()
+	uid := uuid.New()
+
+	ctrl := gomock.NewController(t)
+	q := sqlcmocks.NewMockQuerier(ctrl)
+	q.EXPECT().ListAccountsByUser(ctx, sqlcgen.ListAccountsByUserParams{UserID: uid, Limit: 10, Offset: 0}).
+		Return([]sqlcgen.Account{{ID: uuid.New(), UserID: uid, Currency: "USD", CreatedAt: pgtime(time.Now())}}, nil)
+
+	repo := postgres.NewAccountRepositoryWithQuerier(q)
+	accs, err := repo.ListByUser(ctx, uid, 10, 0)
+	require.NoError(t, err)
+	assert.Len(t, accs, 1)
+}
+
+func TestAccountRepo_CreateError(t *testing.T) {
+	ctx := context.Background()
+	ctrl := gomock.NewController(t)
+	q := sqlcmocks.NewMockQuerier(ctrl)
+	q.EXPECT().CreateAccount(ctx, gomock.Any()).Return(sqlcgen.Account{}, errors.New("db error"))
+
+	repo := postgres.NewAccountRepositoryWithQuerier(q)
+	_, err := repo.Create(ctx, uuid.New(), uuid.New(), uuid.New(), "USD")
+	assert.Error(t, err)
+}
+
+func TestAccountRepo_GetByIDOtherError(t *testing.T) {
+	ctx := context.Background()
+	id := uuid.New()
+	ctrl := gomock.NewController(t)
+	q := sqlcmocks.NewMockQuerier(ctrl)
+	q.EXPECT().GetAccount(ctx, id).Return(sqlcgen.Account{}, errors.New("db error"))
+
+	repo := postgres.NewAccountRepositoryWithQuerier(q)
+	_, err := repo.GetByID(ctx, id)
+	assert.Error(t, err)
 }
 
 func TestAccountRepo_Balance(t *testing.T) {
