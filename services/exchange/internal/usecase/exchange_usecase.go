@@ -23,7 +23,7 @@ type exchangeUsecase struct {
 }
 
 // NewExchangeUsecase wires the rate store and the accounting conversion port.
-func NewExchangeUsecase(rates domain.RateRepository, post domain.ConversionPoster) domain.ExchangeUsecase {
+func NewExchangeUsecase(rates domain.RateRepository, post domain.ConversionPoster) domain.Usecase {
 	return &exchangeUsecase{rates: rates, post: post}
 }
 

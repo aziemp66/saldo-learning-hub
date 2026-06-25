@@ -44,9 +44,9 @@ type RateRepository interface {
 	Insert(ctx context.Context, id uuid.UUID, base, quote string, rate float64) (Rate, error)
 }
 
-// WalletInfo is the subset of an accounting Account the Exchange needs to verify
+// Wallet is the subset of an accounting Account the Exchange needs to verify
 // ownership and resolve the internal id before delegating the posting.
-type WalletInfo struct {
+type Wallet struct {
 	InternalID uuid.UUID
 	UserID     uuid.UUID
 	Currency   string
@@ -55,8 +55,9 @@ type WalletInfo struct {
 
 // ConversionPoster is the port to accounting.PostConversion: it verifies the
 // wallets and commits the two balanced single-currency entries atomically.
+// (It is a gRPC client to the accounting service, not a local DB repository.)
 type ConversionPoster interface {
-	GetWallet(ctx context.Context, accountPublicID uuid.UUID) (WalletInfo, error)
+	GetWallet(ctx context.Context, accountPublicID uuid.UUID) (Wallet, error)
 	PostConversion(ctx context.Context, in PostConversionInput) (PostConversionResult, error)
 }
 
@@ -87,8 +88,8 @@ type ConvertRequest struct {
 	IdempotencyKey      string
 }
 
-// ExchangeUsecase is the business-logic port for FX quotes and conversions.
-type ExchangeUsecase interface {
+// Usecase is the business-logic port for FX quotes and conversions.
+type Usecase interface {
 	Quote(ctx context.Context, from, to string, amount int64) (Quote, error)
 	Convert(ctx context.Context, req ConvertRequest) (Quote, error)
 }

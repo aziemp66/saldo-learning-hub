@@ -22,7 +22,7 @@ func TestServer_Quote(t *testing.T) {
 
 	t.Run("ok", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		uc.EXPECT().Quote(ctx, "USD", "IDR", int64(1000)).Return(domain.Quote{
 			From: "USD", To: "IDR", GrossIn: 1000, NetOut: 154225, FeeOut: 775, Rate: 15500,
 		}, nil)
@@ -36,7 +36,7 @@ func TestServer_Quote(t *testing.T) {
 
 	t.Run("rate unavailable → FailedPrecondition", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		uc.EXPECT().Quote(ctx, "USD", "IDR", int64(1000)).Return(domain.Quote{}, domain.ErrRateUnavailable)
 
 		srv := grpc.NewServer(uc)
@@ -47,7 +47,7 @@ func TestServer_Quote(t *testing.T) {
 
 	t.Run("same currency → InvalidArgument", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		uc.EXPECT().Quote(ctx, "USD", "USD", int64(1000)).Return(domain.Quote{}, domain.ErrSameCurrency)
 
 		srv := grpc.NewServer(uc)
@@ -65,7 +65,7 @@ func TestServer_Convert(t *testing.T) {
 
 	t.Run("ok", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		uc.EXPECT().Convert(ctx, gomock.Any()).Return(domain.Quote{
 			From: "USD", To: "IDR", GrossIn: 1000, NetOut: 154225, FeeOut: 775, Rate: 15500,
 		}, nil)
@@ -84,7 +84,7 @@ func TestServer_Convert(t *testing.T) {
 
 	t.Run("invalid user_id → InvalidArgument", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 
 		srv := grpc.NewServer(uc)
 		_, err := srv.Convert(ctx, &exchangev1.ConvertRequest{
@@ -99,7 +99,7 @@ func TestServer_Convert(t *testing.T) {
 
 	t.Run("not owner → PermissionDenied", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		uc.EXPECT().Convert(ctx, gomock.Any()).Return(domain.Quote{}, domain.ErrNotOwner)
 
 		srv := grpc.NewServer(uc)
@@ -115,7 +115,7 @@ func TestServer_Convert(t *testing.T) {
 
 	t.Run("invalid from_account_public_id → InvalidArgument", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		srv := grpc.NewServer(uc)
 		_, err := srv.Convert(ctx, &exchangev1.ConvertRequest{
 			UserId:              userID.String(),
@@ -128,7 +128,7 @@ func TestServer_Convert(t *testing.T) {
 
 	t.Run("invalid to_account_public_id → InvalidArgument", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
-		uc := mocks.NewMockExchangeUsecase(ctrl)
+		uc := mocks.NewMockUsecase(ctrl)
 		srv := grpc.NewServer(uc)
 		_, err := srv.Convert(ctx, &exchangev1.ConvertRequest{
 			UserId:              userID.String(),

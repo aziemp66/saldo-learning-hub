@@ -18,11 +18,11 @@ import (
 // Server adapts the Exchange usecase to the gRPC contract.
 type Server struct {
 	exchangev1.UnimplementedExchangeServer
-	uc domain.ExchangeUsecase
+	uc domain.Usecase
 }
 
 // NewServer builds the Exchange gRPC delivery server.
-func NewServer(uc domain.ExchangeUsecase) *Server {
+func NewServer(uc domain.Usecase) *Server {
 	return &Server{uc: uc}
 }
 

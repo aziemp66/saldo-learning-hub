@@ -26,25 +26,25 @@ func NewAccountingPoster(client accountingv1.AccountingClient) domain.Conversion
 
 // GetWallet resolves a wallet by public id, returning its internal id, owner and
 // currency so the Exchange can verify ownership before delegating the posting.
-func (a *accountingPoster) GetWallet(ctx context.Context, accountPublicID uuid.UUID) (domain.WalletInfo, error) {
+func (a *accountingPoster) GetWallet(ctx context.Context, accountPublicID uuid.UUID) (domain.Wallet, error) {
 	acc, err := a.client.GetAccountByPublicID(ctx, &accountingv1.GetAccountByPublicIDRequest{
 		PublicId: accountPublicID.String(),
 	})
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
-			return domain.WalletInfo{}, domainerr.ErrNotFound
+			return domain.Wallet{}, domainerr.ErrNotFound
 		}
-		return domain.WalletInfo{}, err
+		return domain.Wallet{}, err
 	}
 	internalID, err := uuid.Parse(acc.GetId())
 	if err != nil {
-		return domain.WalletInfo{}, errors.New("accounting returned an invalid account id")
+		return domain.Wallet{}, errors.New("accounting returned an invalid account id")
 	}
 	userID, err := uuid.Parse(acc.GetUserId())
 	if err != nil {
-		return domain.WalletInfo{}, errors.New("accounting returned an invalid user id")
+		return domain.Wallet{}, errors.New("accounting returned an invalid user id")
 	}
-	return domain.WalletInfo{
+	return domain.Wallet{
 		InternalID: internalID,
 		UserID:     userID,
 		Currency:   acc.GetCurrency(),

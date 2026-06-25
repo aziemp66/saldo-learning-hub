@@ -183,10 +183,10 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{
 			InternalID: fromInternal, UserID: userID, Currency: "USD", Status: "active",
 		}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{
 			InternalID: toInternal, UserID: userID, Currency: "IDR", Status: "active",
 		}, nil)
 		rates.EXPECT().GetLatest(ctx, "USD", "IDR").Return(domain.Rate{Base: "USD", Quote: "IDR", Rate: 15500}, nil)
@@ -213,10 +213,10 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		poster := mocks.NewMockConversionPoster(ctrl)
 
 		otherUser := uuid.New()
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{
 			InternalID: fromInternal, UserID: otherUser, Currency: "USD", Status: "active",
 		}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{
 			InternalID: toInternal, UserID: userID, Currency: "IDR", Status: "active",
 		}, nil)
 
@@ -230,10 +230,10 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{
 			InternalID: fromInternal, UserID: userID, Currency: "USD", Status: "active",
 		}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{
 			InternalID: toInternal, UserID: userID, Currency: "USD", Status: "active",
 		}, nil)
 
@@ -247,7 +247,7 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{}, domainerr.ErrNotFound)
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{}, domainerr.ErrNotFound)
 
 		uc := usecase.NewExchangeUsecase(rates, poster)
 		_, err := uc.Convert(ctx, req)
@@ -259,8 +259,8 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{}, domainerr.ErrNotFound)
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{}, domainerr.ErrNotFound)
 
 		uc := usecase.NewExchangeUsecase(rates, poster)
 		_, err := uc.Convert(ctx, req)
@@ -272,8 +272,8 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{InternalID: toInternal, UserID: userID, Currency: "IDR"}, nil)
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{InternalID: toInternal, UserID: userID, Currency: "IDR"}, nil)
 		rates.EXPECT().GetLatest(ctx, "USD", "IDR").Return(domain.Rate{}, domainerr.ErrNotFound)
 		// No PostConversion call expected.
 
@@ -287,8 +287,8 @@ func TestExchangeUsecase_Convert(t *testing.T) {
 		rates := mocks.NewMockRateRepository(ctrl)
 		poster := mocks.NewMockConversionPoster(ctrl)
 
-		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.WalletInfo{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
-		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.WalletInfo{InternalID: toInternal, UserID: userID, Currency: "IDR"}, nil)
+		poster.EXPECT().GetWallet(ctx, fromPID).Return(domain.Wallet{InternalID: fromInternal, UserID: userID, Currency: "USD"}, nil)
+		poster.EXPECT().GetWallet(ctx, toPID).Return(domain.Wallet{InternalID: toInternal, UserID: userID, Currency: "IDR"}, nil)
 		rates.EXPECT().GetLatest(ctx, "USD", "IDR").Return(domain.Rate{Base: "USD", Quote: "IDR", Rate: 15500}, nil)
 		poster.EXPECT().PostConversion(ctx, gomock.Any()).Return(domain.PostConversionResult{}, domainerr.ErrInsufficientFunds)
 

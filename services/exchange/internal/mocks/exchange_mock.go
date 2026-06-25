@@ -145,10 +145,10 @@ func (m *MockConversionPoster) EXPECT() *MockConversionPosterMockRecorder {
 }
 
 // GetWallet mocks base method.
-func (m *MockConversionPoster) GetWallet(ctx context.Context, accountPublicID uuid.UUID) (domain.WalletInfo, error) {
+func (m *MockConversionPoster) GetWallet(ctx context.Context, accountPublicID uuid.UUID) (domain.Wallet, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "GetWallet", ctx, accountPublicID)
-	ret0, _ := ret[0].(domain.WalletInfo)
+	ret0, _ := ret[0].(domain.Wallet)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -166,19 +166,19 @@ type MockConversionPosterGetWalletCall struct {
 }
 
 // Return rewrite *gomock.Call.Return
-func (c *MockConversionPosterGetWalletCall) Return(arg0 domain.WalletInfo, arg1 error) *MockConversionPosterGetWalletCall {
+func (c *MockConversionPosterGetWalletCall) Return(arg0 domain.Wallet, arg1 error) *MockConversionPosterGetWalletCall {
 	c.Call = c.Call.Return(arg0, arg1)
 	return c
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockConversionPosterGetWalletCall) Do(f func(context.Context, uuid.UUID) (domain.WalletInfo, error)) *MockConversionPosterGetWalletCall {
+func (c *MockConversionPosterGetWalletCall) Do(f func(context.Context, uuid.UUID) (domain.Wallet, error)) *MockConversionPosterGetWalletCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockConversionPosterGetWalletCall) DoAndReturn(f func(context.Context, uuid.UUID) (domain.WalletInfo, error)) *MockConversionPosterGetWalletCall {
+func (c *MockConversionPosterGetWalletCall) DoAndReturn(f func(context.Context, uuid.UUID) (domain.Wallet, error)) *MockConversionPosterGetWalletCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
@@ -222,32 +222,32 @@ func (c *MockConversionPosterPostConversionCall) DoAndReturn(f func(context.Cont
 	return c
 }
 
-// MockExchangeUsecase is a mock of ExchangeUsecase interface.
-type MockExchangeUsecase struct {
+// MockUsecase is a mock of Usecase interface.
+type MockUsecase struct {
 	ctrl     *gomock.Controller
-	recorder *MockExchangeUsecaseMockRecorder
+	recorder *MockUsecaseMockRecorder
 	isgomock struct{}
 }
 
-// MockExchangeUsecaseMockRecorder is the mock recorder for MockExchangeUsecase.
-type MockExchangeUsecaseMockRecorder struct {
-	mock *MockExchangeUsecase
+// MockUsecaseMockRecorder is the mock recorder for MockUsecase.
+type MockUsecaseMockRecorder struct {
+	mock *MockUsecase
 }
 
-// NewMockExchangeUsecase creates a new mock instance.
-func NewMockExchangeUsecase(ctrl *gomock.Controller) *MockExchangeUsecase {
-	mock := &MockExchangeUsecase{ctrl: ctrl}
-	mock.recorder = &MockExchangeUsecaseMockRecorder{mock}
+// NewMockUsecase creates a new mock instance.
+func NewMockUsecase(ctrl *gomock.Controller) *MockUsecase {
+	mock := &MockUsecase{ctrl: ctrl}
+	mock.recorder = &MockUsecaseMockRecorder{mock}
 	return mock
 }
 
 // EXPECT returns an object that allows the caller to indicate expected use.
-func (m *MockExchangeUsecase) EXPECT() *MockExchangeUsecaseMockRecorder {
+func (m *MockUsecase) EXPECT() *MockUsecaseMockRecorder {
 	return m.recorder
 }
 
 // Convert mocks base method.
-func (m *MockExchangeUsecase) Convert(ctx context.Context, req domain.ConvertRequest) (domain.Quote, error) {
+func (m *MockUsecase) Convert(ctx context.Context, req domain.ConvertRequest) (domain.Quote, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Convert", ctx, req)
 	ret0, _ := ret[0].(domain.Quote)
@@ -256,37 +256,37 @@ func (m *MockExchangeUsecase) Convert(ctx context.Context, req domain.ConvertReq
 }
 
 // Convert indicates an expected call of Convert.
-func (mr *MockExchangeUsecaseMockRecorder) Convert(ctx, req any) *MockExchangeUsecaseConvertCall {
+func (mr *MockUsecaseMockRecorder) Convert(ctx, req any) *MockUsecaseConvertCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Convert", reflect.TypeOf((*MockExchangeUsecase)(nil).Convert), ctx, req)
-	return &MockExchangeUsecaseConvertCall{Call: call}
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Convert", reflect.TypeOf((*MockUsecase)(nil).Convert), ctx, req)
+	return &MockUsecaseConvertCall{Call: call}
 }
 
-// MockExchangeUsecaseConvertCall wrap *gomock.Call
-type MockExchangeUsecaseConvertCall struct {
+// MockUsecaseConvertCall wrap *gomock.Call
+type MockUsecaseConvertCall struct {
 	*gomock.Call
 }
 
 // Return rewrite *gomock.Call.Return
-func (c *MockExchangeUsecaseConvertCall) Return(arg0 domain.Quote, arg1 error) *MockExchangeUsecaseConvertCall {
+func (c *MockUsecaseConvertCall) Return(arg0 domain.Quote, arg1 error) *MockUsecaseConvertCall {
 	c.Call = c.Call.Return(arg0, arg1)
 	return c
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockExchangeUsecaseConvertCall) Do(f func(context.Context, domain.ConvertRequest) (domain.Quote, error)) *MockExchangeUsecaseConvertCall {
+func (c *MockUsecaseConvertCall) Do(f func(context.Context, domain.ConvertRequest) (domain.Quote, error)) *MockUsecaseConvertCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockExchangeUsecaseConvertCall) DoAndReturn(f func(context.Context, domain.ConvertRequest) (domain.Quote, error)) *MockExchangeUsecaseConvertCall {
+func (c *MockUsecaseConvertCall) DoAndReturn(f func(context.Context, domain.ConvertRequest) (domain.Quote, error)) *MockUsecaseConvertCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
 
 // Quote mocks base method.
-func (m *MockExchangeUsecase) Quote(ctx context.Context, from, to string, amount int64) (domain.Quote, error) {
+func (m *MockUsecase) Quote(ctx context.Context, from, to string, amount int64) (domain.Quote, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "Quote", ctx, from, to, amount)
 	ret0, _ := ret[0].(domain.Quote)
@@ -295,31 +295,31 @@ func (m *MockExchangeUsecase) Quote(ctx context.Context, from, to string, amount
 }
 
 // Quote indicates an expected call of Quote.
-func (mr *MockExchangeUsecaseMockRecorder) Quote(ctx, from, to, amount any) *MockExchangeUsecaseQuoteCall {
+func (mr *MockUsecaseMockRecorder) Quote(ctx, from, to, amount any) *MockUsecaseQuoteCall {
 	mr.mock.ctrl.T.Helper()
-	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Quote", reflect.TypeOf((*MockExchangeUsecase)(nil).Quote), ctx, from, to, amount)
-	return &MockExchangeUsecaseQuoteCall{Call: call}
+	call := mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Quote", reflect.TypeOf((*MockUsecase)(nil).Quote), ctx, from, to, amount)
+	return &MockUsecaseQuoteCall{Call: call}
 }
 
-// MockExchangeUsecaseQuoteCall wrap *gomock.Call
-type MockExchangeUsecaseQuoteCall struct {
+// MockUsecaseQuoteCall wrap *gomock.Call
+type MockUsecaseQuoteCall struct {
 	*gomock.Call
 }
 
 // Return rewrite *gomock.Call.Return
-func (c *MockExchangeUsecaseQuoteCall) Return(arg0 domain.Quote, arg1 error) *MockExchangeUsecaseQuoteCall {
+func (c *MockUsecaseQuoteCall) Return(arg0 domain.Quote, arg1 error) *MockUsecaseQuoteCall {
 	c.Call = c.Call.Return(arg0, arg1)
 	return c
 }
 
 // Do rewrite *gomock.Call.Do
-func (c *MockExchangeUsecaseQuoteCall) Do(f func(context.Context, string, string, int64) (domain.Quote, error)) *MockExchangeUsecaseQuoteCall {
+func (c *MockUsecaseQuoteCall) Do(f func(context.Context, string, string, int64) (domain.Quote, error)) *MockUsecaseQuoteCall {
 	c.Call = c.Call.Do(f)
 	return c
 }
 
 // DoAndReturn rewrite *gomock.Call.DoAndReturn
-func (c *MockExchangeUsecaseQuoteCall) DoAndReturn(f func(context.Context, string, string, int64) (domain.Quote, error)) *MockExchangeUsecaseQuoteCall {
+func (c *MockUsecaseQuoteCall) DoAndReturn(f func(context.Context, string, string, int64) (domain.Quote, error)) *MockUsecaseQuoteCall {
 	c.Call = c.Call.DoAndReturn(f)
 	return c
 }
