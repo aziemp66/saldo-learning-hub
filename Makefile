@@ -139,7 +139,7 @@ up: ## Build + start the full stack (3 DBs, migrations, 4 services)
 
 .PHONY: down
 down: ## Stop the stack and remove volumes
-	$(COMPOSE) down -v
+	$(COMPOSE) down
 
 .PHONY: logs
 logs: ## Tail the stack logs

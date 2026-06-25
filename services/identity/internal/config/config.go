@@ -33,8 +33,8 @@ func Load() (Config, error) {
 	var cfg Config
 	err := config.Load(&cfg, func(v *viper.Viper) {
 		v.SetDefault("APP.ENV", "development")
-		v.SetDefault("APP.GRPC_ADDR", ":9001")
-		v.SetDefault("DATABASE.URL", "postgres://saldo:saldo@localhost:5432/identity_db?sslmode=disable")
+		v.SetDefault("APP.GRPC_ADDR", ":6901")
+		v.SetDefault("DATABASE.URL", "postgres://saldo:saldo@localhost:6701/identity_db?sslmode=disable")
 		v.SetDefault("DATABASE.POSTGRES.SSLMODE", "disable")
 		v.SetDefault("LOG.LEVEL", "info")
 		v.SetDefault("LOG.FORMAT", "json")

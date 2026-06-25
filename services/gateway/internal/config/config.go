@@ -27,10 +27,10 @@ func Load() (Config, error) {
 	var cfg Config
 	err := config.Load(&cfg, func(v *viper.Viper) {
 		v.SetDefault("APP.ENV", "development")
-		v.SetDefault("APP.HTTP_ADDR", ":8080")
-		v.SetDefault("UPSTREAMS.IDENTITY_ADDR", "localhost:9001")
-		v.SetDefault("UPSTREAMS.ACCOUNTING_ADDR", "localhost:9002")
-		v.SetDefault("UPSTREAMS.EXCHANGE_ADDR", "localhost:9003")
+		v.SetDefault("APP.HTTP_ADDR", ":6900")
+		v.SetDefault("UPSTREAMS.IDENTITY_ADDR", "localhost:6901")
+		v.SetDefault("UPSTREAMS.ACCOUNTING_ADDR", "localhost:6902")
+		v.SetDefault("UPSTREAMS.EXCHANGE_ADDR", "localhost:6903")
 		v.SetDefault("LOG.LEVEL", "info")
 		v.SetDefault("LOG.FORMAT", "json")
 	})

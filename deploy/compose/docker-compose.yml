@@ -15,34 +15,34 @@ x-postgres-healthcheck: &pg-health
 services:
   # --- databases (one physical DB per service) ---
   identity-db:
-    image: postgres:17-alpine
+    image: postgres:18.4-alpine
     environment:
       POSTGRES_USER: saldo
       POSTGRES_PASSWORD: saldo
       POSTGRES_DB: identity_db
-    ports: ["5432:5432"]
+    ports: ["6701:5432"]
     healthcheck: *pg-health
-    volumes: ["identity-data:/var/lib/postgresql/data"]
+    volumes: ["identity-data:/var/lib/postgresql"]
 
   accounting-db:
-    image: postgres:17-alpine
+    image: postgres:18.4-alpine
     environment:
       POSTGRES_USER: saldo
       POSTGRES_PASSWORD: saldo
       POSTGRES_DB: accounting_db
-    ports: ["5433:5432"]
+    ports: ["6702:5432"]
     healthcheck: *pg-health
-    volumes: ["accounting-data:/var/lib/postgresql/data"]
+    volumes: ["accounting-data:/var/lib/postgresql"]
 
   exchange-db:
-    image: postgres:17-alpine
+    image: postgres:18.4-alpine
     environment:
       POSTGRES_USER: saldo
       POSTGRES_PASSWORD: saldo
       POSTGRES_DB: exchange_db
-    ports: ["5434:5432"]
+    ports: ["6703:5432"]
     healthcheck: *pg-health
-    volumes: ["exchange-data:/var/lib/postgresql/data"]
+    volumes: ["exchange-data:/var/lib/postgresql"]
 
   # --- one-shot migrations (run, then exit 0) ---
   identity-migrate:
@@ -51,8 +51,13 @@ services:
       identity-db: { condition: service_healthy }
     volumes: ["../../services/identity/db/migrations:/migrations:ro"]
     command:
-      ["-path", "/migrations", "-database",
-       "postgres://saldo:saldo@identity-db:5432/identity_db?sslmode=disable", "up"]
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://saldo:saldo@identity-db:5432/identity_db?sslmode=disable",
+        "up",
+      ]
 
   accounting-migrate:
     image: migrate/migrate:v4.18.1
@@ -60,8 +65,13 @@ services:
       accounting-db: { condition: service_healthy }
     volumes: ["../../services/accounting/db/migrations:/migrations:ro"]
     command:
-      ["-path", "/migrations", "-database",
-       "postgres://saldo:saldo@accounting-db:5432/accounting_db?sslmode=disable", "up"]
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://saldo:saldo@accounting-db:5432/accounting_db?sslmode=disable",
+        "up",
+      ]
 
   exchange-migrate:
     image: migrate/migrate:v4.18.1
@@ -69,8 +79,13 @@ services:
       exchange-db: { condition: service_healthy }
     volumes: ["../../services/exchange/db/migrations:/migrations:ro"]
     command:
-      ["-path", "/migrations", "-database",
-       "postgres://saldo:saldo@exchange-db:5432/exchange_db?sslmode=disable", "up"]
+      [
+        "-path",
+        "/migrations",
+        "-database",
+        "postgres://saldo:saldo@exchange-db:5432/exchange_db?sslmode=disable",
+        "up",
+      ]
 
   # --- services ---
   identity:
@@ -84,6 +99,7 @@ services:
     depends_on:
       identity-migrate: { condition: service_completed_successfully }
     expose: ["9001"]
+    ports: ["6901:9001"]
 
   accounting:
     build:
@@ -98,6 +114,7 @@ services:
       accounting-migrate: { condition: service_completed_successfully }
       identity: { condition: service_started }
     expose: ["9002"]
+    ports: ["6902:9002"]
 
   exchange:
     build:
@@ -112,6 +129,7 @@ services:
       exchange-migrate: { condition: service_completed_successfully }
       accounting: { condition: service_started }
     expose: ["9003"]
+    ports: ["6903:9003"]
 
   gateway:
     build:
@@ -127,7 +145,7 @@ services:
       identity: { condition: service_started }
       accounting: { condition: service_started }
       exchange: { condition: service_started }
-    ports: ["8080:8080"]
+    ports: ["6900:8080"]
 
 volumes:
   identity-data:
