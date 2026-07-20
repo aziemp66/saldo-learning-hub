@@ -4,3 +4,5 @@ coverage.out
 
 graphify-out
 .claudeignore
+.mcp.json
+.claude
