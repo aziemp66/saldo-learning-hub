@@ -29,6 +29,7 @@ func HTTPStatus(err error) (httpStatus int, code, message string) {
 		errors.Is(err, domainerr.ErrAccountNotActive):
 		return http.StatusUnprocessableEntity, "unprocessable", err.Error()
 	case errors.Is(err, domainerr.ErrInvalidCurrency),
+		errors.Is(err, domainerr.ErrInvalidEmail),
 		errors.Is(err, domainerr.ErrCurrencyMismatch),
 		errors.Is(err, domainerr.ErrUnbalancedEntry):
 		return http.StatusBadRequest, "invalid_request", err.Error()
@@ -59,6 +60,7 @@ func GRPCStatus(err error) error {
 		errors.Is(err, domainerr.ErrAccountNotActive):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, domainerr.ErrInvalidCurrency),
+		errors.Is(err, domainerr.ErrInvalidEmail),
 		errors.Is(err, domainerr.ErrCurrencyMismatch),
 		errors.Is(err, domainerr.ErrUnbalancedEntry):
 		return status.Error(codes.InvalidArgument, err.Error())

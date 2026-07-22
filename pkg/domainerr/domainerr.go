@@ -10,6 +10,8 @@ var (
 	ErrNotFound = errors.New("resource not found")
 	// ErrInvalidCurrency means a currency code is not in the money registry.
 	ErrInvalidCurrency = errors.New("invalid currency")
+	// ErrInvalidEmail means an email address failed format validation.
+	ErrInvalidEmail = errors.New("invalid email")
 	// ErrUnbalancedEntry means a journal entry does not sum to zero.
 	ErrUnbalancedEntry = errors.New("journal entry does not balance")
 	// ErrCurrencyMismatch means an entry mixed currencies.

@@ -5,4 +5,4 @@ coverage.out
 graphify-out
 .claudeignore
 .mcp.json
-.claude
+.claudecover-check.out

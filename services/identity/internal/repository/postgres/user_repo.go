@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/aziemp66/saldo-learning-hub/pkg/domainerr"
@@ -28,8 +29,18 @@ func NewUserRepositoryWithQuerier(q sqlcgen.Querier) domain.UserRepository {
 	return &userRepo{q: q}
 }
 
+// isUniqueViolation reports the Postgres unique_violation SQLSTATE (23505), used
+// to surface a duplicate email as domainerr.ErrConflict (409) instead of a 500.
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
+}
+
 func (r *userRepo) Create(ctx context.Context, id, publicID uuid.UUID, email, fullName string) (domain.User, error) {
 	row, err := r.q.CreateUser(ctx, sqlcgen.CreateUserParams{ID: id, PublicID: publicID, Email: email, FullName: fullName})
+	if isUniqueViolation(err) {
+		return domain.User{}, domainerr.ErrConflict // duplicate email
+	}
 	if err != nil {
 		return domain.User{}, err
 	}

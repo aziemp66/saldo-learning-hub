@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
@@ -51,6 +52,19 @@ func TestUserRepo(t *testing.T) {
 		repo := postgres.NewUserRepositoryWithQuerier(q)
 		_, err := repo.Create(context.Background(), id, pid, "a@x.com", "Azie")
 		require.NoError(t, err)
+	})
+
+	t.Run("maps duplicate email (23505) to domain.ErrConflict", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		q := sqlcmocks.NewMockQuerier(ctrl)
+		pid := uuid.New()
+		q.EXPECT().
+			CreateUser(gomock.Any(), sqlcgen.CreateUserParams{ID: id, PublicID: pid, Email: "dup@x.com", FullName: "Azie"}).
+			Return(sqlcgen.User{}, &pgconn.PgError{Code: "23505"})
+
+		repo := postgres.NewUserRepositoryWithQuerier(q)
+		_, err := repo.Create(context.Background(), id, pid, "dup@x.com", "Azie")
+		assert.ErrorIs(t, err, domainerr.ErrConflict)
 	})
 
 	t.Run("List maps rows", func(t *testing.T) {

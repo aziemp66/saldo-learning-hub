@@ -7,7 +7,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/aziemp66/saldo-learning-hub/pkg/domainerr"
 	idpkg "github.com/aziemp66/saldo-learning-hub/pkg/id"
+	"github.com/aziemp66/saldo-learning-hub/pkg/validate"
 	"github.com/aziemp66/saldo-learning-hub/services/identity/internal/domain"
 )
 
@@ -18,7 +20,18 @@ func NewUserUsecase(repo domain.UserRepository) domain.UserUsecase {
 	return &userUsecase{repo: repo}
 }
 
+// emailInput carries the email through the shared validator's struct tags.
+type emailInput struct {
+	Email string `validate:"required,email"`
+}
+
 func (u *userUsecase) Create(ctx context.Context, email, fullName string) (domain.User, error) {
+	// Validate the email FORMAT here (a usecase invariant), not just presence at
+	// the edge. Uniqueness is enforced by the DB UNIQUE constraint, surfaced as
+	// domainerr.ErrConflict by the repository.
+	if err := validate.Struct(emailInput{Email: email}); err != nil {
+		return domain.User{}, domainerr.ErrInvalidEmail
+	}
 	internalID := idpkg.NewInternal() // v7 PK
 	publicID := idpkg.NewPublic()     // v4 public_id
 	return u.repo.Create(ctx, internalID, publicID, email, fullName)

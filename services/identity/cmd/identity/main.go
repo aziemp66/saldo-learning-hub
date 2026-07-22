@@ -4,7 +4,6 @@ package main
 import (
 	"context"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -14,6 +13,7 @@ import (
 	identityv1 "github.com/aziemp66/saldo-learning-hub/api/grpc/gen/v1/identity"
 	"github.com/aziemp66/saldo-learning-hub/pkg/grpckit"
 	"github.com/aziemp66/saldo-learning-hub/pkg/logger"
+	"github.com/aziemp66/saldo-learning-hub/pkg/pgxdb"
 	"github.com/aziemp66/saldo-learning-hub/pkg/serve"
 	"github.com/aziemp66/saldo-learning-hub/services/identity/internal/config"
 	deliverygrpc "github.com/aziemp66/saldo-learning-hub/services/identity/internal/delivery/grpc"
@@ -33,14 +33,11 @@ func main() {
 	}
 	defer func() { _ = log.Sync() }()
 
-	pool, err := pgxpool.New(context.Background(), cfg.DSN())
+	pool, err := pgxdb.NewPool(context.Background(), cfg.DSN())
 	if err != nil {
 		log.Fatal("connect db", zap.Error(err))
 	}
 	defer pool.Close()
-	if err := pool.Ping(context.Background()); err != nil {
-		log.Fatal("ping db", zap.Error(err))
-	}
 
 	// repository -> usecase -> grpc delivery
 	repo := postgres.NewUserRepository(pool)

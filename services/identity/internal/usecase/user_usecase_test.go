@@ -34,6 +34,27 @@ func TestUserUsecase_Create_MintsDualIDs(t *testing.T) {
 	assert.Equal(t, "a@x.com", u.Email)
 }
 
+func TestUserUsecase_Create_RejectsInvalidEmail(t *testing.T) {
+	tests := []struct {
+		name  string
+		email string
+	}{
+		{"missing @", "not-an-email"},
+		{"empty", ""},
+		{"no domain", "azie@"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			repo := mocks.NewMockUserRepository(ctrl) // no Create call expected
+
+			uc := usecase.NewUserUsecase(repo)
+			_, err := uc.Create(context.Background(), tt.email, "Azie")
+			assert.ErrorIs(t, err, domainerr.ErrInvalidEmail)
+		})
+	}
+}
+
 func TestUserUsecase_Get_PropagatesNotFound(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	repo := mocks.NewMockUserRepository(ctrl)
@@ -43,6 +64,18 @@ func TestUserUsecase_Get_PropagatesNotFound(t *testing.T) {
 	uc := usecase.NewUserUsecase(repo)
 	_, err := uc.Get(context.Background(), id)
 	assert.ErrorIs(t, err, domainerr.ErrNotFound)
+}
+
+func TestUserUsecase_GetByPublicID(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockUserRepository(ctrl)
+	pid := uuid.New()
+	repo.EXPECT().GetByPublicID(gomock.Any(), pid).Return(domain.User{PublicID: pid, Email: "a@x.com"}, nil)
+
+	uc := usecase.NewUserUsecase(repo)
+	u, err := uc.GetByPublicID(context.Background(), pid)
+	require.NoError(t, err)
+	assert.Equal(t, pid, u.PublicID)
 }
 
 func TestUserUsecase_List_ClampsPagination(t *testing.T) {

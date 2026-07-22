@@ -99,6 +99,21 @@ cover: ## Run tests with coverage; print each module's total
 		( cd $$m && go test -coverprofile=coverage.out ./... >/dev/null && go tool cover -func=coverage.out | tail -1 ); \
 	done
 
+# Behavioral coverage floor. Excludes generated + infra + DB-only code (see
+# scripts/cover-check.sh and CHANGES.md). Override with COVER_MIN=NN.
+COVER_MIN ?= 90
+
+.PHONY: cover-check
+cover-check: ## Enforce the behavioral-layer coverage floor (COVER_MIN, default 90)
+	@COVER_MIN=$(COVER_MIN) ./scripts/cover-check.sh $(TEST_MODULES)
+
+.PHONY: test-integration
+test-integration: ## Run //go:build integration tests (Docker required) per DB module
+	@for m in $(DB_SERVICES); do \
+		echo ">> test-integration: services/$$m"; \
+		( cd services/$$m && go test -race -tags=integration ./... ) || exit 1; \
+	done
+
 .PHONY: lint
 lint: ## buf lint the proto modules
 	cd api/grpc && buf lint
